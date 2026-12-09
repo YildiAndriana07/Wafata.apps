@@ -10,16 +10,6 @@
   <meta name="theme-color" content="#064e3b">
   <link rel="apple-touch-icon" href="/static/icon-192x192.png">
 </head>
-
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/static/sw.js')
-          .then(reg => console.log('Service Worker registered', reg))
-          .catch(err => console.log('Service Worker registration failed', err));
-      });
-    }
-  </script>
 <body>
       <header class="topbar">
     <div class="brand">
@@ -53,27 +43,42 @@
   </main>
 
   <script>
+    // Pertanyaan berasal dari pengguna umum, jadi WAJIB di-escape sebelum masuk innerHTML (mencegah XSS)
+    function esc(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    const STATUS_CLASS = { pending: 'review', approved: 'ok', rejected: 'abstain', noted: 'review', ok: 'ok', review: 'review', abstain: 'abstain' };
+
     async function loadQueue() {
       const res = await fetch('/api/review/queue');
       if (!res.ok) { document.getElementById('queue').innerHTML = '<p class="muted">Gagal memuat. Pastikan login benar.</p>'; return; }
-      const items = await res.json();
+      // Yang belum ditinjau tampil paling atas
+      const items = (await res.json()).slice().reverse().sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1));
       const el = document.getElementById('queue');
       if (!items.length) { el.innerHTML = '<p class="muted">Tidak ada item dalam antrean. ✅</p>'; return; }
       el.innerHTML = items.map(it => `
-        <div class="review-item" data-id="${it.id}">
+        <div class="review-item" data-id="${esc(it.id)}">
           <div class="review-head">
-            <strong>${it.question}</strong>
-            <span class="badge ${it.status}">${it.status}</span>
+            <strong>${esc(it.question)}</strong>
+            <span class="badge ${STATUS_CLASS[it.status] || ''}">${esc(it.status)}</span>
           </div>
-          <div class="review-answer">${it.answer.replace(/\n/g,'<br>')}</div>
+          <div class="review-answer">${esc(it.answer).replace(/\n/g, '<br>')}</div>
           <div class="review-meta muted">
             Verifikasi: ${it.verified?.passed ? '✅ lolos' : '❌ gagal'} ·
-            ${it.sources.length} sumber · ${new Date(it.timestamp).toLocaleString('id-ID')}
+            ${it.generation_mode === 'fallback' ? 'mode tanpa AI · ' : ''}
+            ${(it.sources || []).length} sumber · ${esc(new Date(it.timestamp).toLocaleString('id-ID'))}
+            ${(it.verified?.problems || []).length ? `<br>Masalah: ${it.verified.problems.map(esc).join('; ')}` : ''}
+            ${it.reviewed_by ? `<br>Ditinjau oleh ${esc(it.reviewed_by)}` : ''}
           </div>
           <div class="review-sources">
-            ${it.sources.map(s => `<div class="src-mini"><b>${s.nomor}</b> — ${s.judul} (${s.bagian})</div>`).join('')}
+            ${(it.sources || []).map(s => `<div class="src-mini"><b>${esc(s.nomor)}</b> — ${esc(s.judul)} (${esc(s.bagian)})${s.used ? ' ✓' : ''}</div>`).join('')}
           </div>
-          <textarea class="review-notes" placeholder="Catatan reviewer...">${it.notes || ''}</textarea>
+          <textarea class="review-notes" placeholder="Catatan reviewer...">${esc(it.notes || '')}</textarea>
           <div class="review-actions">
             <button class="btn-approve">Setujui</button>
             <button class="btn-note">Simpan Catatan</button>
@@ -108,9 +113,10 @@
       if (!logs.length) { el.innerHTML = '<p class="muted">Belum ada log.</p>'; return; }
       el.innerHTML = logs.slice().reverse().map(l => `
         <div class="log-row">
-          <span class="badge ${l.status}">${l.status}</span>
-          <span class="log-q">${l.question}</span>
-          <span class="muted">${new Date(l.timestamp).toLocaleString('id-ID')}</span>
+          <span class="badge ${STATUS_CLASS[l.status] || ''}">${esc(l.status)}</span>
+          <span class="log-q">${esc(l.question)}</span>
+          ${l.feedback ? `<span class="muted">${l.feedback === 'membantu' ? '👍' : '👎'}</span>` : ''}
+          <span class="muted">${esc(new Date(l.timestamp).toLocaleString('id-ID'))}</span>
         </div>
       `).join('');
     }

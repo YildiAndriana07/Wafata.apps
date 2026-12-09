@@ -1,3 +1,9 @@
 ﻿venv/
 .env
 __pycache__/
+
+# File hasil generate (dibuat ulang otomatis)
+data/embeddings.npz
+data/cache_jawaban.json
+*.tmp
+eval_report.md

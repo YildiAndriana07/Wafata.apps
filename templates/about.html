@@ -53,13 +53,14 @@
     <section class="card">
       <h2>Metodologi RAG</h2>
       <ol>
-        <li>Pertanyaan pengguna di-embedding.</li>
+        <li>Pertanyaan pengguna di-embedding (Gemini Embedding).</li>
         <li>Retrieval semantik top-k dari korpus fatwa.</li>
         <li>Jika skor tertinggi &lt; ambang batas → abstain ("Rujukan tidak ditemukan").</li>
-        <li>Konteks + instruksi ketat dikirim ke Gemini (temperature rendah).</li>
-        <li>Kutipan diverifikasi kode terhadap korpus asli.</li>
-        <li>Confidence rendah / verifikasi gagal → antrean reviewer.</li>
+        <li>Konteks + instruksi ketat dikirim ke Gemini (temperature rendah). AI wajib menyalin kutipan persis disertai nomor sumber [n].</li>
+        <li>Kutipan diverifikasi oleh kode (bukan AI) terhadap teks sumber yang dirujuk.</li>
+        <li>Skor rendah / verifikasi gagal → antrean reviewer.</li>
       </ol>
+      <p class="muted">Tanpa API key Gemini, sistem tetap berjalan dengan pencarian kata kunci (TF-IDF) dan hanya menampilkan kutipan langsung tanpa rangkuman AI.</p>
     </section>
 
     <section class="card">
