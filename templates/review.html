@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reviewer — Wasilah Fatwa</title>
+  <link rel="stylesheet" href="/static/style.css" />
+    <!-- PWA Settings -->
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="theme-color" content="#064e3b">
+  <link rel="apple-touch-icon" href="/static/icon-192x192.png">
+</head>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/static/sw.js')
+          .then(reg => console.log('Service Worker registered', reg))
+          .catch(err => console.log('Service Worker registration failed', err));
+      });
+    }
+  </script>
+<body>
+      <header class="topbar">
+    <div class="brand">
+      <div class="logo-wrapper">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          <path d="M17.5 3.5 L19 6 L21.5 6.5 L19.5 8 L20 10.5 L17.5 9.5 L15 10.5 L15.5 8 L13.5 6.5 L16 6 Z" fill="currentColor" stroke="none"></path>
+        </svg>
+      </div>
+      <div>
+        <h1>Wasilah Fatwa</h1>
+        <p class="tagline">Pencarian Rujukan Fikih Terkurasi</p>
+      </div>
+    </div>
+    <nav>
+      <a href="/">Beranda</a>
+      <a href="/about">Tentang</a>
+    </nav>
+  </header>
+  <main class="container">
+    <section class="card">
+      <h2>Antrean Tinjauan</h2>
+      <p class="muted">Jawaban dengan confidence rendah atau verifikasi kutipan gagal.</p>
+      <div id="queue"></div>
+    </section>
+
+    <section class="card">
+      <h2>Log Aktivitas (100 terakhir)</h2>
+      <div id="logs" class="logs"></div>
+    </section>
+  </main>
+
+  <script>
+    async function loadQueue() {
+      const res = await fetch('/api/review/queue');
+      if (!res.ok) { document.getElementById('queue').innerHTML = '<p class="muted">Gagal memuat. Pastikan login benar.</p>'; return; }
+      const items = await res.json();
+      const el = document.getElementById('queue');
+      if (!items.length) { el.innerHTML = '<p class="muted">Tidak ada item dalam antrean. ✅</p>'; return; }
+      el.innerHTML = items.map(it => `
+        <div class="review-item" data-id="${it.id}">
+          <div class="review-head">
+            <strong>${it.question}</strong>
+            <span class="badge ${it.status}">${it.status}</span>
+          </div>
+          <div class="review-answer">${it.answer.replace(/\n/g,'<br>')}</div>
+          <div class="review-meta muted">
+            Verifikasi: ${it.verified?.passed ? '✅ lolos' : '❌ gagal'} ·
+            ${it.sources.length} sumber · ${new Date(it.timestamp).toLocaleString('id-ID')}
+          </div>
+          <div class="review-sources">
+            ${it.sources.map(s => `<div class="src-mini"><b>${s.nomor}</b> — ${s.judul} (${s.bagian})</div>`).join('')}
+          </div>
+          <textarea class="review-notes" placeholder="Catatan reviewer...">${it.notes || ''}</textarea>
+          <div class="review-actions">
+            <button class="btn-approve">Setujui</button>
+            <button class="btn-note">Simpan Catatan</button>
+            <button class="btn-reject">Tolak</button>
+          </div>
+        </div>
+      `).join('');
+      el.querySelectorAll('.review-item').forEach(bindActions);
+    }
+
+    function bindActions(item) {
+      const id = item.dataset.id;
+      const notes = () => item.querySelector('.review-notes').value;
+      const act = async (action) => {
+        await fetch(`/api/review/${id}`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ action, notes: notes() })
+        });
+        loadQueue();
+      };
+      item.querySelector('.btn-approve').onclick = () => act('approve');
+      item.querySelector('.btn-reject').onclick = () => act('reject');
+      item.querySelector('.btn-note').onclick = () => act('note');
+    }
+
+    async function loadLogs() {
+      const res = await fetch('/api/logs');
+      if (!res.ok) return;
+      const logs = await res.json();
+      const el = document.getElementById('logs');
+      if (!logs.length) { el.innerHTML = '<p class="muted">Belum ada log.</p>'; return; }
+      el.innerHTML = logs.slice().reverse().map(l => `
+        <div class="log-row">
+          <span class="badge ${l.status}">${l.status}</span>
+          <span class="log-q">${l.question}</span>
+          <span class="muted">${new Date(l.timestamp).toLocaleString('id-ID')}</span>
+        </div>
+      `).join('');
+    }
+
+    loadQueue();
+    loadLogs();
+  </script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wasilah Fatwa — Pencarian Rujukan Fikih Premium</title>
+  
+  <!-- Google Fonts: Playfair Display (Serif) & Plus Jakarta Sans (Sans-serif) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="/static/style.css" />
+  
+    <!-- PWA Settings -->
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="theme-color" content="#064e3b">
+  <link rel="apple-touch-icon" href="/static/icon-192x192.png">
+</head>
+<body>
+
+  <!-- NAVBAR PREMIUM -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-wrapper">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          <path d="M17.5 3.5 L19 6 L21.5 6.5 L19.5 8 L20 10.5 L17.5 9.5 L15 10.5 L15.5 8 L13.5 6.5 L16 6 Z" fill="currentColor" stroke="none"></path>
+        </svg>
+      </div>
+      <div>
+        <h1>Wasilah Fatwa</h1>
+        <p class="tagline">Pencarian Rujukan Fikih Terkurasi</p>
+      </div>
+    </div>
+    <nav>
+      <a href="/" class="active">Beranda</a>
+      <a href="/about">Tentang</a>
+    </nav>
+  </header>
+
+  <!-- Tambahan padding-bottom: 80px agar halaman tidak menggantung di bawah -->
+  <main class="container" style="padding-bottom: 80px;">
+    
+    <!-- HERO SECTION -->
+    <section class="hero-section">
+      <div class="hero-content">
+        <h2 class="hero-title">Temukan Rujukan Fikih dengan Tenang</h2>
+        <p class="hero-subtitle">Sistem pencarian cerdas yang merangkum fatwa MUI terkurasi. Bukan pemberi fatwa, melainkan sarana membantu Anda menemukan dasar hukum yang sahih.</p>
+      </div>
+    </section>
+
+    <!-- SEARCH CARD -->
+    <section class="card search-card">
+      <form id="ask-form">
+        <div class="input-group">
+          <textarea id="question" placeholder="Contoh: Bagaimana hukum zakat fitrah dengan uang?" required></textarea>
+        </div>
+        <button type="submit" id="submit-btn">
+          <span id="btn-text">Cari Rujukan</span>
+          <svg id="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+      </form>
+      <div id="loading" class="loading hidden">
+        <div class="spinner"></div>
+        <span>Menganalisis rujukan...</span>
+      </div>
+    </section>
+
+    <!-- HASIL PENCARIAN -->
+    <section id="answer-section" class="hidden">
+      <div class="card answer-card">
+        <div class="answer-header">
+          <h3>Hasil Analisis</h3>
+          <span id="status-badge" class="badge"></span>
+        </div>
+        <div id="answer-text" class="answer-text"></div>
+        <div id="verification" class="verification"></div>
+      </div>
+
+      <div class="card sources-card">
+        <h3>📚 Referensi Terkait</h3>
+        <p class="muted" style="margin-top:-5px; margin-bottom:20px;">Kutipan verbatim dari dokumen fatwa asli.</p>
+        <div id="sources"></div>
+      </div>
+
+      <div id="feedback" class="card feedback-card hidden">
+        <p>Apakah analisis ini membantu Anda?</p>
+        <div class="feedback-btns">
+          <button data-fb="yes" class="btn-feedback">👍 Sangat Membantu</button>
+          <button data-fb="no" class="btn-feedback">👎 Kurang Tepat</button>
+        </div>
+        <span id="fb-msg" class="muted"></span>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

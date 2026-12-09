@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tentang — Wasilah Fatwa</title>
+  <link rel="stylesheet" href="/static/style.css" />
+    <!-- PWA Settings -->
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="theme-color" content="#064e3b">
+  <link rel="apple-touch-icon" href="/static/icon-192x192.png">
+</head>
+<body>
+      <header class="topbar">
+    <div class="brand">
+      <div class="logo-wrapper">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          <path d="M17.5 3.5 L19 6 L21.5 6.5 L19.5 8 L20 10.5 L17.5 9.5 L15 10.5 L15.5 8 L13.5 6.5 L16 6 Z" fill="currentColor" stroke="none"></path>
+        </svg>
+      </div>
+      <div>
+        <h1>Wasilah Fatwa</h1>
+        <p class="tagline">Pencarian Rujukan Fikih Terkurasi</p>
+      </div>
+    </div>
+    <nav>
+      <a href="/">Beranda</a>
+      <a href="/about">Tentang</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>Landasan Syariah</h2>
+      <ul>
+        <li><strong>Hifz al-Din:</strong> Jawaban hanya bersumber dari fatwa MUI terkurasi dan kutipan ditampilkan verbatim agar ajaran tidak terdistorsi.</li>
+        <li><strong>Hifz al-Aql:</strong> Sistem menolak menjawab saat tidak yakin dan menyediakan tinjauan manusia agar tidak menyebar informasi menyesatkan.</li>
+        <li><strong>Nash rujukan:</strong> QS. An-Nahl 43 (bertanya kepada ahlinya), QS. Al-Isra 36 (larangan mengikuti tanpa ilmu), QS. An-Nahl 116 (larangan menyatakan halal/haram secara dusta).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Batasan Sistem</h2>
+      <ul>
+        <li>Tidak mengeluarkan fatwa atau hukum baru.</li>
+        <li>Tidak melayani konsultasi kasus pribadi.</li>
+        <li>Korpus terbatas pada tema ibadah & muamalah (MVP).</li>
+        <li>Jawaban ber-confidence rendah ditinjau reviewer manusia.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Metodologi RAG</h2>
+      <ol>
+        <li>Pertanyaan pengguna di-embedding.</li>
+        <li>Retrieval semantik top-k dari korpus fatwa.</li>
+        <li>Jika skor tertinggi &lt; ambang batas → abstain ("Rujukan tidak ditemukan").</li>
+        <li>Konteks + instruksi ketat dikirim ke Gemini (temperature rendah).</li>
+        <li>Kutipan diverifikasi kode terhadap korpus asli.</li>
+        <li>Confidence rendah / verifikasi gagal → antrean reviewer.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>Transparency Declaration</h2>
+      <p>Sistem ini menggunakan AI (Gemini) sebagai alat bantu perangkum. AI <strong>bukan mufti</strong> dan tidak berwenang menetapkan hukum. Semua jawaban final wajib memiliki sitasi valid ke korpus.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Wasilah Fatwa · MVP v0.1</p>
+  </footer>
+</body>
+</html>
