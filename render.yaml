@@ -1,0 +1,21 @@
+# Blueprint Render (https://render.com/docs/blueprint-spec).
+# Di dashboard Render: New > Blueprint > pilih repo ini, lalu isi GEMINI_API_KEY dan REVIEWER_PASS.
+services:
+  - type: web
+    name: wasilah-fatwa
+    runtime: docker
+    plan: starter            # disk persisten butuh paket berbayar; paket free = log hilang saat restart
+    healthCheckPath: /api/health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false          # diisi manual di dashboard, tidak disimpan di repo
+      - key: REVIEWER_PASS
+        sync: false
+      - key: STATE_DIR
+        value: /var/data
+      - key: TRUST_PROXY
+        value: "true"
+    disk:
+      name: wasilah-data
+      mountPath: /var/data
+      sizeGB: 1

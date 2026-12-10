@@ -1,8 +1,11 @@
-# Diuji dengan Python 3.12
+# Diuji dengan Python 3.12 (juga jalan di 3.14)
 fastapi==0.115.0
 uvicorn==0.30.6
-google-genai>=1.0.0
+# Dikunci ke versi mayor yang sudah diuji; versi mayor baru bisa mengubah API
+google-genai>=3.9,<4
 python-dotenv==1.0.1
-numpy>=1.26.0
+numpy>=1.26,<3
 jinja2==3.1.4
 python-multipart==0.0.9
+# Stemmer bahasa Indonesia untuk pencarian TF-IDF
+PySastrawi==1.2.1

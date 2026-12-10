@@ -9,8 +9,9 @@ import time
 from collections import OrderedDict, defaultdict, deque
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Literal, Optional
 
 from fastapi import FastAPI, HTTPException, Request, Depends, status
 from fastapi.responses import HTMLResponse, FileResponse
@@ -34,8 +35,10 @@ GEMINI_MAX_OUTPUT_TOKENS = int(os.getenv("GEMINI_MAX_OUTPUT_TOKENS", "600"))
 GEMINI_TEMPERATURE = float(os.getenv("GEMINI_TEMPERATURE", "0.1"))
 
 REVIEWER_USER = os.getenv("REVIEWER_USER", "reviewer")
+# Password lama yang pernah tertulis di repo publik: dianggap bocor, jadi ditolak.
 DEFAULT_REVIEWER_PASS = "wasilah2024"
-REVIEWER_PASS = os.getenv("REVIEWER_PASS", DEFAULT_REVIEWER_PASS)
+REVIEWER_PASS = os.getenv("REVIEWER_PASS", "").strip()
+MIN_REVIEWER_PASS_LEN = 10
 
 # Ambang abstain dibedakan per mode, karena skala skornya berbeda.
 # TF-IDF (tanpa API key): skor relevan umumnya 0.3-0.7.
@@ -47,17 +50,27 @@ REVIEW_MARGIN = float(os.getenv("REVIEW_MARGIN", "0.10"))
 TOP_K = int(os.getenv("TOP_K", "4"))
 RATE_LIMIT_PER_MIN = int(os.getenv("RATE_LIMIT_PER_MIN", "20"))
 MAX_REVIEW_QUEUE = int(os.getenv("MAX_REVIEW_QUEUE", "1000"))
+# Aktifkan hanya kalau aplikasi berjalan di belakang reverse proxy (Render, Railway, Nginx),
+# supaya rate limit memakai IP asli pengguna dari header X-Forwarded-For, bukan IP proxy.
+TRUST_PROXY = os.getenv("TRUST_PROXY", "false").strip().lower() in {"1", "true", "yes", "ya"}
 
 BASE_DIR = Path(__file__).parent
 DATA_DIR = BASE_DIR / "data"
-# File korpus dimuat berurutan. File asli tidak diubah; fatwa baru ditaruh di fatwa_tambahan.json.
+# File korpus dimuat berurutan dari folder data/.
+# Default hanya fatwa_tambahan.json (fatwa resmi yang punya sumber_url dan status verifikasi).
+# fatwa_corpus.json (korpus awal) TIDAK dipakai: 12 entrinya tidak cocok dengan dokumen resmi MUI
+# dan dua di antaranya bertentangan dengan fatwa asli. Lihat docs/LAPORAN_TUGAS_4-7_KORPUS.md.
 CORPUS_FILES = [f.strip() for f in os.getenv(
-    "CORPUS_FILES", "fatwa_corpus.json,fatwa_tambahan.json").split(",") if f.strip()]
-LOGS_PATH = DATA_DIR / "logs.json"
-EMBEDDINGS_PATH = DATA_DIR / "embeddings.npz"
-ANSWER_CACHE_PATH = DATA_DIR / "cache_jawaban.json"
+    "CORPUS_FILES", "fatwa_tambahan.json").split(",") if f.strip()]
+# File yang ditulis saat aplikasi berjalan (log, cache, embedding). Saat deploy, arahkan ke disk
+# persisten, misalnya STATE_DIR=/var/data, supaya tidak hilang setiap kali server di-restart.
+STATE_DIR = Path(os.getenv("STATE_DIR", str(DATA_DIR)))
+LOGS_PATH = STATE_DIR / "logs.json"
+EMBEDDINGS_PATH = STATE_DIR / "embeddings.npz"
+ANSWER_CACHE_PATH = STATE_DIR / "cache_jawaban.json"
 
 DATA_DIR.mkdir(exist_ok=True)
+STATE_DIR.mkdir(parents=True, exist_ok=True)
 
 NOT_FOUND_TEXT = "Rujukan tidak ditemukan dalam korpus."
 
@@ -73,7 +86,10 @@ query_embedding_cache: "OrderedDict[str, np.ndarray]" = OrderedDict()
 VOCAB: Dict[str, int] = {}
 IDF: Optional[np.ndarray] = None
 
-_store_lock = threading.Lock()
+# RLock: fungsi yang sudah memegang kunci boleh memanggil save_logs() tanpa deadlock.
+# Semua perubahan pada activity_logs, review_queue, dan answer_cache WAJIB di dalam kunci ini,
+# karena endpoint `def` dijalankan FastAPI di beberapa thread sekaligus.
+_store_lock = threading.RLock()
 _gemini_client = None
 
 
@@ -118,9 +134,63 @@ STOPWORDS = {
 }
 
 
+# Sinonim & ejaan populer -> istilah yang dipakai di teks fatwa. Kata asli tetap dipertahankan,
+# sinonim hanya DITAMBAHKAN. Sengaja dibuat umum (bahasa sehari-hari), bukan disetel per soal uji.
+SYNONYMS: Dict[str, List[str]] = {
+    "sholat": ["shalat"], "salat": ["shalat"], "solat": ["shalat"],
+    "jumatan": ["jumat"], "jumaatan": ["jumat"],
+    "kripto": ["cryptocurrency"], "crypto": ["cryptocurrency"], "bitcoin": ["cryptocurrency"],
+    "pinjol": ["pembiayaan", "teknologi", "informasi"],
+    "paylater": ["pembiayaan", "teknologi", "informasi"],
+    "fintech": ["pembiayaan", "teknologi", "informasi"],
+    "suap": ["risywah"], "sogok": ["risywah"], "nyogok": ["risywah"],
+    "medsos": ["media", "sosial"], "hoax": ["hoaks"],
+    "vaksin": ["imunisasi"], "vaksinasi": ["imunisasi"],
+    "miras": ["minuman", "khamr", "alkohol"], "mabuk": ["khamr"],
+    "siri": ["bawah", "tangan"],
+    "daring": ["online", "virtual"],
+    "narkoba": ["narkotika"],
+    "adopsi": ["angkat"],
+}
+
+STEMMING = os.getenv("STEMMING", "true").strip().lower() not in {"0", "false", "no", "tidak"}
+_stemmer = None
+
+
+def _get_stemmer():
+    """Stemmer bahasa Indonesia (Sastrawi): 'berzakat', 'zakatnya' -> 'zakat'.
+    Kalau paket belum terpasang, pencarian tetap jalan tanpa stemming."""
+    global _stemmer, STEMMING
+    if _stemmer is None and STEMMING:
+        try:
+            from Sastrawi.Stemmer.StemmerFactory import StemmerFactory
+            _stemmer = StemmerFactory().create_stemmer()
+        except ImportError:
+            print("[Wasilah] PySastrawi belum terpasang, stemming dimatikan (pip install -r requirements.txt).")
+            STEMMING = False
+    return _stemmer
+
+
+@lru_cache(maxsize=50000)
+def stem_word(word: str) -> str:
+    stemmer = _get_stemmer()
+    if stemmer is None or word.isdigit():
+        return word
+    return stemmer.stem(word) or word
+
+
 def tokenize(text: str) -> List[str]:
-    tokens = re.findall(r"[a-z0-9]+", text.lower())
-    return [t for t in tokens if t not in STOPWORDS and len(t) > 1]
+    # Hapus apostrof di dalam kata supaya "jum'at" == "jumat" dan "syar'i" == "syari"
+    text = re.sub(r"[’'`‘]", "", text.lower())
+    out: List[str] = []
+    for tok in re.findall(r"[a-z0-9]+", text):
+        if tok in STOPWORDS or len(tok) <= 1:
+            continue
+        for t in [tok] + SYNONYMS.get(tok, []):
+            s = stem_word(t)
+            if s not in STOPWORDS and len(s) > 1:
+                out.append(s)
+    return out
 
 
 def build_vocabulary(texts: List[str]) -> Dict[str, int]:
@@ -295,6 +365,12 @@ def save_logs():
         write_json_atomic(LOGS_PATH, {"logs": activity_logs, "review_queue": review_queue})
 
 
+def reviewer_enabled() -> bool:
+    """Halaman reviewer hanya aktif kalau REVIEWER_PASS diisi sendiri dan cukup panjang.
+    Password lama 'wasilah2024' pernah tertulis di repo publik, jadi ditolak."""
+    return len(REVIEWER_PASS) >= MIN_REVIEWER_PASS_LEN and REVIEWER_PASS != DEFAULT_REVIEWER_PASS
+
+
 def load_answer_cache():
     global answer_cache
     if ANSWER_CACHE_PATH.exists():
@@ -306,7 +382,7 @@ def load_answer_cache():
 
 
 def save_answer_cache():
-    with _store_lock:
+    with _store_lock:  # pemanggil boleh sudah memegang kunci (RLock)
         # Batasi ukuran cache
         while len(answer_cache) > 1000:
             answer_cache.pop(next(iter(answer_cache)))
@@ -396,8 +472,8 @@ def call_gemini(question: str, contexts: List[Dict[str, Any]], threshold: float)
     cache_key = hashlib.sha256(
         f"{GEMINI_MODEL}|{normalize_question(question)}|{','.join(c['item']['id'] + item_hash(c['item']) for c in contexts)}".encode()
     ).hexdigest()
-    if cache_key in answer_cache:
-        cached = answer_cache[cache_key]
+    cached = answer_cache.get(cache_key)
+    if cached is not None:
         return {"answer": cached["answer"], "used_ids": extract_used_ids(cached["answer"], contexts),
                 "mode": "gemini", "cached": True, "error": None}
 
@@ -405,8 +481,9 @@ def call_gemini(question: str, contexts: List[Dict[str, Any]], threshold: float)
         answer = generate_text(build_prompt(question, contexts))
         if not answer:
             raise RuntimeError("Gemini mengembalikan jawaban kosong")
-        answer_cache[cache_key] = {"answer": answer, "model": GEMINI_MODEL, "timestamp": now_iso()}
-        save_answer_cache()
+        with _store_lock:
+            answer_cache[cache_key] = {"answer": answer, "model": GEMINI_MODEL, "timestamp": now_iso()}
+            save_answer_cache()
         return {"answer": answer, "used_ids": extract_used_ids(answer, contexts),
                 "mode": "gemini", "cached": False, "error": None}
     except Exception as e:
@@ -435,7 +512,8 @@ def fallback_extractive(contexts: List[Dict[str, Any]], threshold: float, error:
     for i, c in relevant:
         item = c["item"]
         lines.append(f"\n[{i + 1}] {item['nomor']} ({item['judul']}):")
-        lines.append(f"\"{item['teks']}\"")
+        teks = re.sub(r"[“”\"]", "'", item["teks"])  # kutip ganda di dalam teks tidak boleh memotong kutipan
+        lines.append(f"\"{teks}\" [{i + 1}]")
         used_ids.append(item["id"])
     return {"answer": "\n".join(lines), "used_ids": used_ids, "mode": "fallback", "cached": False, "error": error}
 
@@ -444,12 +522,16 @@ def fallback_extractive(contexts: List[Dict[str, Any]], threshold: float, error:
 def normalize_for_match(text: str) -> str:
     text = text.lower()
     text = re.sub(r"[‘’`´]", "'", text)
-    text = re.sub(r"[“”]", '"', text)
+    # Tanda kutip ganda di DALAM teks fatwa disamakan dengan kutip tunggal, karena kutip ganda
+    # dipakai sebagai pembatas kutipan di jawaban (lihat fallback_extractive).
+    text = re.sub(r"[“”\"]", "'", text)
     text = re.sub(r"\s+", " ", text)
     return text.strip(" .,;:")
 
 
-QUOTE_RE = re.compile(r"[\"“]([^\"“”]{15,}?)[\"”]\s*(?:\[(\d+)\])?")
+# Nomor [n] hanya dianggap milik kutipan kalau berada di BARIS YANG SAMA ([ \t]*, bukan \s*).
+# Kalau tidak, label "[2] ..." di baris berikutnya keliru dibaca sebagai sitasi kutipan sebelumnya.
+QUOTE_RE = re.compile(r"[\"“]([^\"“”]{15,}?)[\"”][ \t]*(?:\[(\d+)\])?")
 
 
 def verify_citations(answer: str, contexts: List[Dict[str, Any]], mode: str = "gemini") -> Dict[str, Any]:
@@ -502,19 +584,34 @@ def verify_citations(answer: str, contexts: List[Dict[str, Any]], mode: str = "g
 
 # ---------- Rate limit sederhana (per IP) ----------
 _rate_hits: Dict[str, deque] = defaultdict(deque)
+_rate_lock = threading.Lock()
+
+
+def client_ip(request: Request) -> str:
+    if TRUST_PROXY:
+        forwarded = request.headers.get("x-forwarded-for", "")
+        if forwarded:
+            # Format: "ip_pengguna, proxy1, proxy2" -> ambil yang paling kiri
+            return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
 
 
 def check_rate_limit(request: Request):
     if RATE_LIMIT_PER_MIN <= 0:
         return
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request)
     now = time.time()
-    hits = _rate_hits[ip]
-    while hits and now - hits[0] > 60:
-        hits.popleft()
-    if len(hits) >= RATE_LIMIT_PER_MIN:
-        raise HTTPException(429, "Terlalu banyak pertanyaan. Coba lagi dalam 1 menit.")
-    hits.append(now)
+    with _rate_lock:
+        hits = _rate_hits[ip]
+        while hits and now - hits[0] > 60:
+            hits.popleft()
+        if len(hits) >= RATE_LIMIT_PER_MIN:
+            raise HTTPException(429, "Terlalu banyak pertanyaan. Coba lagi dalam 1 menit.")
+        hits.append(now)
+        # Bersihkan IP yang sudah tidak aktif supaya memori tidak terus bertambah
+        if len(_rate_hits) > 10000:
+            for key in [k for k, v in _rate_hits.items() if not v or now - v[-1] > 60]:
+                del _rate_hits[key]
 
 
 # ---------- App Setup ----------
@@ -523,8 +620,12 @@ async def lifespan(app: FastAPI):
     if os.getenv("SIMILARITY_THRESHOLD"):
         print("[Wasilah] Catatan: SIMILARITY_THRESHOLD sudah tidak dipakai. "
               "Gunakan TFIDF_THRESHOLD dan SEMANTIC_THRESHOLD (lihat .env.example).")
-    if REVIEWER_PASS == DEFAULT_REVIEWER_PASS:
-        print("[Wasilah] PERINGATAN: password reviewer masih default. Ganti REVIEWER_PASS di file .env.")
+    if not reviewer_enabled():
+        print(f"[Wasilah] Halaman /review NONAKTIF: isi REVIEWER_PASS di .env (minimal {MIN_REVIEWER_PASS_LEN} karakter, "
+              f"bukan '{DEFAULT_REVIEWER_PASS}').")
+    if "fatwa_corpus.json" in CORPUS_FILES:
+        print("[Wasilah] PERINGATAN: fatwa_corpus.json dimuat, padahal 12 entrinya tidak cocok dengan dokumen resmi MUI. "
+              "Lihat docs/LAPORAN_TUGAS_4-7_KORPUS.md.")
     load_corpus()
     print(f"[Wasilah] {len(corpus)} fatwa dimuat. Mode retrieval: {retrieval_mode()}. "
           f"Gemini: {'aktif (' + GEMINI_MODEL + ')' if gemini_enabled() else 'nonaktif (mode tanpa AI)'}.")
@@ -538,6 +639,12 @@ security = HTTPBasic()
 
 
 def require_reviewer(credentials: HTTPBasicCredentials = Depends(security)):
+    if not reviewer_enabled():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Halaman reviewer nonaktif. Admin harus mengisi REVIEWER_PASS di .env "
+                   f"(minimal {MIN_REVIEWER_PASS_LEN} karakter).",
+        )
     user_ok = secrets.compare_digest(credentials.username.encode(), REVIEWER_USER.encode())
     pass_ok = secrets.compare_digest(credentials.password.encode(), REVIEWER_PASS.encode())
     if not (user_ok and pass_ok):
@@ -665,7 +772,7 @@ def ask(payload: AskRequest, request: Request):
 
 def log_activity(result: Dict[str, Any]) -> str:
     log_id = secrets.token_hex(6)
-    activity_logs.append({
+    entry = {
         "id": log_id,
         "timestamp": now_iso(),
         "question": result["question"],
@@ -675,16 +782,18 @@ def log_activity(result: Dict[str, Any]) -> str:
         "generation_mode": result.get("generation_mode"),
         "answer": result["answer"][:500],
         "sources": [s["id"] for s in result.get("sources", [])],
-    })
-    if len(activity_logs) > 500:
-        activity_logs.pop(0)
-    save_logs()
+    }
+    with _store_lock:
+        activity_logs.append(entry)
+        while len(activity_logs) > 500:
+            activity_logs.pop(0)
+        save_logs()
     return log_id
 
 
 def enqueue_review(result: Dict[str, Any]):
     item = {
-        "id": hashlib.md5((result["question"] + str(time.time())).encode()).hexdigest()[:12],
+        "id": secrets.token_hex(6),
         "timestamp": now_iso(),
         "question": result["question"],
         "answer": result["answer"],
@@ -694,24 +803,26 @@ def enqueue_review(result: Dict[str, Any]):
         "status": "pending",
         "notes": "",
     }
-    review_queue.append(item)
-    # Batasi antrean: buang item yang sudah ditinjau paling lama dulu
-    while len(review_queue) > MAX_REVIEW_QUEUE:
-        done = next((i for i, it in enumerate(review_queue) if it["status"] != "pending"), 0)
-        review_queue.pop(done)
-    save_logs()
+    with _store_lock:
+        review_queue.append(item)
+        # Batasi antrean: buang item yang sudah ditinjau paling lama dulu
+        while len(review_queue) > MAX_REVIEW_QUEUE:
+            done = next((i for i, it in enumerate(review_queue) if it["status"] != "pending"), 0)
+            review_queue.pop(done)
+        save_logs()
 
 
 # ---------- Umpan balik (F9) ----------
 @app.post("/api/feedback")
 def feedback(payload: FeedbackRequest, request: Request):
     check_rate_limit(request)
-    for entry in reversed(activity_logs):
-        if entry.get("id") == payload.log_id:
-            entry["feedback"] = "membantu" if payload.helpful else "tidak_membantu"
-            entry["feedback_at"] = now_iso()
-            save_logs()
-            return {"ok": True}
+    with _store_lock:
+        for entry in reversed(activity_logs):
+            if entry.get("id") == payload.log_id:
+                entry["feedback"] = "membantu" if payload.helpful else "tidak_membantu"
+                entry["feedback_at"] = now_iso()
+                save_logs()
+                return {"ok": True}
     raise HTTPException(404, "Log tidak ditemukan")
 
 
@@ -722,30 +833,37 @@ async def review_page(request: Request, user: str = Depends(require_reviewer)):
 
 
 @app.get("/api/review/queue")
-async def get_queue(user: str = Depends(require_reviewer)):
-    return review_queue
+def get_queue(user: str = Depends(require_reviewer)):
+    with _store_lock:
+        return list(review_queue)
+
+
+class ReviewActionRequest(BaseModel):
+    action: Literal["approve", "reject", "note"]
+    notes: str = Field("", max_length=2000)
+
+
+REVIEW_STATUS = {"approve": "approved", "reject": "rejected", "note": "noted"}
 
 
 @app.post("/api/review/{item_id}")
-def review_action(item_id: str, payload: Dict[str, Any], user: str = Depends(require_reviewer)):
-    action = payload.get("action")
-    if action not in {"approve", "reject", "note"}:
-        raise HTTPException(400, "Aksi tidak dikenal")
-    notes = str(payload.get("notes", ""))[:2000]
-    for item in review_queue:
-        if item["id"] == item_id:
-            item["status"] = {"approve": "approved", "reject": "rejected", "note": "noted"}[action]
-            item["notes"] = notes
-            item["reviewed_by"] = user
-            item["reviewed_at"] = now_iso()
-            save_logs()
-            return {"ok": True, "item": item}
+def review_action(item_id: str, payload: ReviewActionRequest, user: str = Depends(require_reviewer)):
+    with _store_lock:
+        for item in review_queue:
+            if item["id"] == item_id:
+                item["status"] = REVIEW_STATUS[payload.action]
+                item["notes"] = payload.notes
+                item["reviewed_by"] = user
+                item["reviewed_at"] = now_iso()
+                save_logs()
+                return {"ok": True, "item": item}
     raise HTTPException(404, "Item tidak ditemukan")
 
 
 @app.get("/api/logs")
-async def get_logs(user: str = Depends(require_reviewer)):
-    return activity_logs[-100:]
+def get_logs(user: str = Depends(require_reviewer)):
+    with _store_lock:
+        return activity_logs[-100:]
 
 
 @app.get("/api/health")
@@ -759,7 +877,9 @@ async def health():
         "embedding_model": EMBEDDING_MODEL if semantic_embeddings is not None else None,
         "threshold": active_threshold(),
         "review_queue": len(review_queue),
-        "reviewer_default_password": REVIEWER_PASS == DEFAULT_REVIEWER_PASS,
+        "reviewer_enabled": reviewer_enabled(),
+        "corpus_files": CORPUS_FILES,
+        "stemming": STEMMING,
     }
 
 

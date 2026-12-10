@@ -128,11 +128,11 @@
     "tema": "muamalah",
     "judul": "Tentang Layanan Pembiayaan Berbasis Teknologi Informasi Berdasarkan Prinsip Syariah",
     "bagian": "Kedua: Ketentuan Hukum",
-    "teks": "Layanan Pembiayaan Berbasis Teknologi Informasi dibolehkan dengan syarat sesuai dengan prinsip syariah. Pelaksanaan layanan Pembiayaan Berbasis Teknologi Informasi berdasarkan prinsip syariah wajib mengikuti ketentuan yang terdapat dalam Fatwa ini.",
+    "teks": "Layanan Pembiayaan Berbasis Teknologi Informasi dibolehkan dengan syarat sesuai dengan prinsip syariah. Pelaksanaan layanan Pembiayaan Berbasis Teknologi Informasi berdasarkan prinsip syariah wajib mengikuti ketentuan terdapat dalam fatwa ini.",
     "sumber_url": "https://putusan3.mahkamahagung.go.id/peraturan/detail/11eb40220b53a5349f7b313134303532.html",
     "sumber_nama": "Direktori Putusan Mahkamah Agung RI (salinan fatwa DSN-MUI)",
     "catatan": "Salah ketik OCR 'Pemiwayaan' pada salinan PDF diperbaiki menjadi 'Pembiayaan'.",
-    "verifikasi": "BELUM terverifikasi (10 Des 2026): situs putusan3.mahkamahagung.go.id memblokir akses otomatis (Cloudflare) dan PDF di dsnmui.or.id ada di Google Drive. Perlu dicek manual."
+    "verifikasi": "Cocok kata per kata (10 Des 2026) dengan kutipan fatwa di dua sumber sekunder independen: Madinah: Jurnal Studi Islam 6(2) 2019 (IAI Tabah) dan jurnal analisis kesesuaian layanan pembiayaan berbasis TI (pdfs.semanticscholar.org/85b5/76ae9abdac7d54495a40b676d4d147b5ff2f.pdf). PDF resmi DSN-MUI belum bisa diakses (Cloudflare/Google Drive); status: terverifikasi sekunder. Kalimat kedua disamakan: 'ketentuan terdapat dalam fatwa ini' (sebelumnya 'ketentuan yang terdapat')."
   },
   {
     "id": "add-012",
@@ -144,7 +144,7 @@
     "teks": "Penyelenggaraan Layanan Pembiayaan berbasis teknologi informasi tidak boleh bertentangan dengan prinsip Syariah, yaitu antara lain terhindar dari riba, gharar, maysir, tadlis, dharar, zhulm, dan haram; Akad Baku yang dibuat Penyelenggara wajib memenuhi prinsip keseimbangan, keadilan, dan kewajaran sesuai syariah dan peraturan perundang-undangan yang berlaku; Akad yang digunakan oleh para pihak dalam penyelenggaraan Layanan Pembiayaan berbasis teknologi informasi dapat berupa akad-akad yang selaras dengan karakteristik layanan pembiayaan, antara lain akad al-bai', ijarah, mudharabah, musyarakah, wakalah bi al ujrah, dan qardh;",
     "sumber_url": "https://putusan3.mahkamahagung.go.id/peraturan/detail/11eb40220b53a5349f7b313134303532.html",
     "sumber_nama": "Direktori Putusan Mahkamah Agung RI (salinan fatwa DSN-MUI)",
-    "verifikasi": "BELUM terverifikasi (10 Des 2026): lihat catatan add-011."
+    "verifikasi": "Cocok kata per kata (10 Des 2026) dengan kutipan fatwa di dua sumber sekunder independen: Madinah: Jurnal Studi Islam 6(2) 2019 (IAI Tabah) dan jurnal analisis kesesuaian layanan pembiayaan berbasis TI (pdfs.semanticscholar.org/85b5/76ae9abdac7d54495a40b676d4d147b5ff2f.pdf). PDF resmi DSN-MUI belum bisa diakses (Cloudflare/Google Drive); status: terverifikasi sekunder."
   },
   {
     "id": "add-013",
@@ -156,7 +156,7 @@
     "teks": "Penggunaan tandatangan elektronik dalam sertifikat elektronik yang dilaksanakan oleh Penyelenggara wajib dilaksanakan dengan syarat terjamin validitas dan autentikasinya sesuai dengan peraturan perundang-undangan yang berlaku; Penyelenggara boleh mengenakan biaya (ujrah/rusum) berdasarkan prinsip ijarah atas penyediaan sistem dan sarana prasarana Layanan Pembiayaan Berbasis Teknologi Informasi; dan Jika informasi pembiayaan atau jasa yang ditawarkan melalui media elektronik atau diungkapkan dalam dokumen elektronik berbeda dengan kenyataannya, maka pihak yang dirugikan memiliki hak untuk tidak melanjutkan transaksi.",
     "sumber_url": "https://putusan3.mahkamahagung.go.id/peraturan/detail/11eb40220b53a5349f7b313134303532.html",
     "sumber_nama": "Direktori Putusan Mahkamah Agung RI (salinan fatwa DSN-MUI)",
-    "verifikasi": "BELUM terverifikasi (10 Des 2026): lihat catatan add-011."
+    "verifikasi": "Cocok kata per kata (10 Des 2026) dengan kutipan fatwa di dua sumber sekunder independen: Madinah: Jurnal Studi Islam 6(2) 2019 (IAI Tabah) dan jurnal analisis kesesuaian layanan pembiayaan berbasis TI (pdfs.semanticscholar.org/85b5/76ae9abdac7d54495a40b676d4d147b5ff2f.pdf). PDF resmi DSN-MUI belum bisa diakses (Cloudflare/Google Drive); status: terverifikasi sekunder. Catatan: jurnal menulis 'ujrah/rusun' (salah ketik); di sini tetap 'ujrah/rusum' sesuai istilah fikih."
   },
   {
     "id": "add-014",
@@ -165,11 +165,11 @@
     "tema": "muamalah",
     "judul": "Tentang Hukum Cryptocurrency",
     "bagian": "Ketentuan Hukum",
-    "teks": "Penggunaan cryptocurrency sebagai mata uang hukumnya haram, karena mengandung gharar (ketidakjelasan), dharar (bahaya) dan bertentangan dengan Undang-Undang nomor 7 tahun 2011 tentang Mata Uang dan Peraturan Bank Indonesia nomor 17 tahun 2015 tentang Kewajiban Penggunaan Rupiah di Wilayah Negara Kesatuan Republik Indonesia. Cryptocurrency sebagai komoditi/aset digital tidak sah diperjualbelikan karena mengandung gharar, dharar, qimar dan tidak memenuhi syarat sil'ah secara syar'i, yaitu: ada wujud fisik, memiliki nilai, diketahui jumlahnya secara pasti, hak milik dan bisa diserahkan ke pembeli. Cryptocurrency sebagai komoditi/aset yang memenuhi syarat sebagai sil'ah dan memiliki underlying serta memiliki manfaat yang jelas hukumnya sah untuk diperjualbelikan.",
+    "teks": "Penggunaan cryptocurrency sebagai mata uang hukumnya haram, karena mengandung gharar, dharar dan bertentangan dengan Undang-Undang nomor 7 tahun 2011 dan Peraturan Bank Indonesia nomor 17 tahun 2015. Cryptocurrency sebagai komoditi/aset digital tidak sah diperjualbelikan karena mengandung gharar, dharar, qimar dan tidak memenuhi syarat sil'ah secara syar'i, yaitu: ada wujud fisik, memiliki nilai, diketahui jumlahnya secara pasti, hak milik dan bisa diserahkan ke pembeli. Cryptocurrency sebagai komoditi/aset yang memenuhi syarat sebagai sil'ah dan memiliki underlying serta memiliki manfaat yang jelas hukumnya sah untuk diperjualbelikan.",
     "sumber_url": "https://mui.or.id/baca/berita/keputusan-fatwa-hukum-uang-kripto-atau-cryptocurrency",
     "sumber_nama": "mui.or.id",
     "catatan": "Angka 2-3 dari halaman mui.or.id; angka 1 dari dokumen keputusan Ijtima' (fatwamui.com/storage/614/HUKUM-CRYPTOCURRENCY.pdf). Ini keputusan Ijtima' Ulama, bukan fatwa bernomor.",
-    "verifikasi": "Sebagian (10 Des 2026): angka 2 dan 3 cocok dengan halaman mui.or.id. Angka 1 lebih panjang daripada versi di mui.or.id (yang hanya menulis 'Undang-Undang nomor 7 tahun 2011 dan Peraturan Bank Indonesia nomor 17 tahun 2015'); perlu dicek ke dokumen Ijtima' asli."
+    "verifikasi": "Cocok (10 Des 2026) dengan halaman resmi mui.or.id (arsip: https://mui.or.id/arsip-mirror/berita/32209/keputusan-fatwa-hukum-uang-kripto-atau-cryptocurrency). Angka 1 disamakan dengan versi mui.or.id; versi sebelumnya menambahkan '(ketidakjelasan)', '(bahaya)', dan judul lengkap UU/PBI yang tidak ada di sumber."
   },
   {
     "id": "add-015",

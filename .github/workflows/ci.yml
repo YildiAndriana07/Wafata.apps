@@ -1,0 +1,33 @@
+name: CI
+
+# Jalan di setiap push dan pull request. Tidak butuh API key: semuanya memakai mode TF-IDF.
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      GEMINI_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Pasang dependensi
+        run: pip install -r requirements-dev.txt
+      - name: Validasi korpus dan golden set
+        run: python ingest.py cek
+      - name: Tes otomatis
+        run: pytest -q
+      - name: Gerbang kualitas retrieval
+        # Gagal kalau fatwa benar tidak masuk 4 besar (<95%) atau pertanyaan di luar korpus tidak ditolak (<90%)
+        run: python eval.py --min-hitk 0.95 --min-abstain 0.9
+      - name: Simpan laporan evaluasi
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: eval_report.md

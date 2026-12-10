@@ -7,3 +7,6 @@ data/embeddings.npz
 data/cache_jawaban.json
 *.tmp
 eval_report.md
+
+# Data runtime: berisi pertanyaan pengguna, jangan di-commit
+data/logs.json

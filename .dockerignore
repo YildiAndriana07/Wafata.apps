@@ -1,0 +1,12 @@
+venv/
+.env
+.git/
+.github/
+__pycache__/
+tests/
+data/logs.json
+data/cache_jawaban.json
+data/embeddings.npz
+eval_report.md
+PRD.docx
+*.tmp

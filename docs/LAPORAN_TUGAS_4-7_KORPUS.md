@@ -146,3 +146,9 @@ Temuan dari evaluasi (untuk Tugas 2 dan 3, PIC Iqbal):
 - [ ] **Manual:** cek `add-011`–`add-013` (DSN-MUI 117/2018) dan angka 1 `add-014` lewat browser.
 - [ ] **Setelah Tugas 1:** jalankan `python ingest.py embed`, lalu `python eval.py` untuk angka mode semantik.
 - [ ] **Opsional:** tambah fatwa DSN-MUI (asuransi syariah No. 21/DSN-MUI/X/2001, murabahah, dan lain-lain) dari dsnmui.or.id secara manual.
+
+## Tambahan 10 Desember 2026: verifikasi lanjutan dan keputusan korpus
+
+- **add-014 (Ijtima' Ulama VII 2021, kripto):** angka 1 dicocokkan dengan halaman resmi mui.or.id ([arsip](https://mui.or.id/arsip-mirror/berita/32209/keputusan-fatwa-hukum-uang-kripto-atau-cryptocurrency)). Versi lama menambahkan "(ketidakjelasan)", "(bahaya)", dan judul lengkap UU 7/2011 serta PBI 17/2015, yang tidak ada di teks MUI. Teks sudah disamakan. Angka 2 dan 3 sudah cocok sejak awal.
+- **add-011 s.d. add-013 (DSN-MUI 117/DSN-MUI/II/2018):** situs Mahkamah Agung dan PDF DSN masih tidak bisa diakses otomatis. Teks dicocokkan dengan kutipan fatwa di dua jurnal independen (Madinah: Jurnal Studi Islam 6(2) 2019, dan jurnal analisis kesesuaian layanan pembiayaan berbasis TI di Semantic Scholar). Hasilnya cocok kata per kata, kecuali satu frasa di add-011 ("ketentuan **yang** terdapat") yang sudah disamakan dengan kedua jurnal. Status: **terverifikasi sekunder**. Kalau ada anggota yang bisa membuka PDF resmi DSN, cukup cek ulang tiga entri ini.
+- **Keputusan korpus:** aplikasi sekarang hanya memuat `fatwa_tambahan.json` (default `CORPUS_FILES`). `fatwa_corpus.json` disimpan sebagai arsip dan tidak dipakai. Golden set disesuaikan: pertanyaan yang hanya punya rujukan palsu dipindah ke kategori "di luar korpus" (sistem harus menolak).

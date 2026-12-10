@@ -3,6 +3,8 @@
     python eval.py                 # evaluasi retrieval + abstain (gratis, tanpa panggilan Gemini generasi)
     python eval.py --generate      # + uji jawaban Gemini & baseline tanpa RAG (memakai kuota API)
     python eval.py --generate --limit 10   # batasi jumlah soal yang dikirim ke Gemini (hemat kuota)
+    python eval.py --apply         # tulis ambang terbaik (TF-IDF & semantik) langsung ke .env
+    python eval.py --min-hitk 0.95 --min-abstain 0.9   # gerbang kualitas untuk CI (exit 1 kalau di bawah)
 
 Hasil ditulis ke eval_report.md (file lokal, tidak di-commit).
 Catatan: mode semantik butuh GEMINI_API_KEY (embedding). Tanpa key, hanya mode TF-IDF yang dievaluasi.
@@ -189,6 +191,12 @@ def main():
     parser = argparse.ArgumentParser(description="Evaluasi Wasilah Fatwa dengan golden set")
     parser.add_argument("--generate", action="store_true", help="Uji jawaban Gemini + baseline (memakai kuota)")
     parser.add_argument("--limit", type=int, default=10, help="Jumlah soal untuk --generate (default 10)")
+    parser.add_argument("--min-hitk", type=float, default=None,
+                        help="Gagal (exit 1) kalau hit@k TF-IDF di bawah angka ini, mis. 0.95. Dipakai di CI.")
+    parser.add_argument("--min-abstain", type=float, default=None,
+                        help="Gagal (exit 1) kalau akurasi abstain TF-IDF di bawah angka ini, mis. 0.9. Dipakai di CI.")
+    parser.add_argument("--apply", action="store_true",
+                        help="Tulis ambang terbaik ke file .env (TFIDF_THRESHOLD, dan SEMANTIC_THRESHOLD kalau ada API key)")
     args = parser.parse_args()
 
     app.load_corpus()
@@ -232,6 +240,40 @@ def main():
     REPORT_PATH.write_text("\n".join(out), encoding="utf-8")
     print(f"Laporan ditulis ke {REPORT_PATH.name}")
 
+    if args.apply:
+        updates = {"TFIDF_THRESHOLD": f"{tfidf_best:.2f}"}
+        if app.semantic_embeddings is not None:
+            updates["SEMANTIC_THRESHOLD"] = f"{sem_best:.2f}"
+        write_env(updates)
+        print("Ditulis ke .env: " + ", ".join(f"{k}={v}" for k, v in updates.items())
+              + ". Jalankan ulang server dan `python eval.py` untuk memastikan.")
+
+    failed = []
+    hitk_rate = tfidf_sum["hitk"] / max(tfidf_sum["n_in"], 1)
+    abstain_rate = tfidf_sum["abstain_ok"] / max(tfidf_sum["n_out"], 1)
+    if args.min_hitk is not None and hitk_rate < args.min_hitk:
+        failed.append(f"hit@{k} {hitk_rate:.2f} < {args.min_hitk}")
+    if args.min_abstain is not None and abstain_rate < args.min_abstain:
+        failed.append(f"akurasi abstain {abstain_rate:.2f} < {args.min_abstain}")
+    if failed:
+        print("GAGAL: " + "; ".join(failed))
+        return 1
+    return 0
+
+
+def write_env(updates):
+    """Ganti/tambah baris KEY=VALUE di .env tanpa menyentuh baris lain (API key dsb.)."""
+    env_path = app.BASE_DIR / ".env"
+    lines = env_path.read_text(encoding="utf-8").splitlines() if env_path.exists() else []
+    done = set()
+    for i, line in enumerate(lines):
+        key = line.split("=", 1)[0].strip()
+        if key in updates and not line.lstrip().startswith("#"):
+            lines[i] = f"{key}={updates[key]}"
+            done.add(key)
+    lines += [f"{k}={v}" for k, v in updates.items() if k not in done]
+    env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

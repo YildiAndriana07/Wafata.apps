@@ -26,6 +26,8 @@ from pathlib import Path
 import app
 
 TAMBAHAN_PATH = app.DATA_DIR / "fatwa_tambahan.json"
+# Korpus awal kelompok: tidak terverifikasi (lihat docs/LAPORAN_TUGAS_4-7_KORPUS.md), tidak dipakai secara default
+LEGACY_CORPUS = "fatwa_corpus.json"
 REQUIRED = ["id", "nomor", "tahun", "tema", "judul", "bagian", "teks"]
 MAX_CHUNK = 800
 
@@ -97,8 +99,17 @@ def cmd_cek(_args):
                 ok = False
                 print(f"  [!] id duplikat {item['id']} (juga ada di {ids[item['id']]})")
             ids[item.get("id")] = name
-            if name != app.CORPUS_FILES[0] and not item.get("sumber_url"):
-                print(f"  [i] {item.get('id')}: belum ada sumber_url")
+            if name != LEGACY_CORPUS and not item.get("sumber_url"):
+                ok = False
+                print(f"  [!] {item.get('id')}: belum ada sumber_url (wajib untuk fatwa yang dipakai aplikasi)")
+    # Setiap id di golden set harus ada di korpus aktif, supaya evaluasi tidak diam-diam salah
+    golden_path = app.DATA_DIR / "golden_set.json"
+    if golden_path.exists():
+        golden = json.loads(golden_path.read_text(encoding="utf-8"))["items"]
+        unknown = sorted({e for it in golden for e in it["expected"] if e not in ids})
+        if unknown:
+            ok = False
+            print(f"  [!] golden_set.json merujuk id yang tidak ada di korpus aktif: {unknown}")
     print("Total:", len(ids), "entri.", "Semua valid." if ok else "Ada masalah, lihat di atas.")
     return 0 if ok else 1
 
