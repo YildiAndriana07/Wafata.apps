@@ -33,9 +33,10 @@ app.py                     ← backend: API, retrieval, Gemini, verifikasi kutip
 ingest.py                  ← kelola korpus: cek, tambah fatwa, buat embedding
 eval.py                    ← evaluasi pakai golden set
 data/
-  fatwa_corpus.json        ← korpus asli kelompok (12 entri)
-  fatwa_tambahan.json      ← fatwa tambahan (14 potongan, ada sumber_url)
-  golden_set.json          ← 40 pertanyaan uji
+  fatwa_corpus.json        ← korpus asli kelompok (12 entri, TIDAK terverifikasi, lihat docs/LAPORAN_TUGAS_4-7_KORPUS.md)
+  fatwa_tambahan.json      ← fatwa resmi (59 potongan dari 24 fatwa, ada sumber_url + status verifikasi)
+  sumber_txt/              ← teks sumber fatwa yang di-ingest (untuk dicek/ingest ulang)
+  golden_set.json          ← 70 pertanyaan uji
   logs.json                ← log pertanyaan + status review
   embeddings.npz           ← (dibuat otomatis, tidak di-commit)
   cache_jawaban.json       ← (dibuat otomatis, tidak di-commit)
@@ -157,7 +158,7 @@ Di file teks, baris `## Nama Bagian` menandai bagian (Menimbang, Memutuskan, dst
 
 ## Evaluasi (PRD bagian 11)
 
-Golden set ada di `data/golden_set.json` (40 pertanyaan: 32 dalam korpus, 8 di luar korpus).
+Golden set ada di `data/golden_set.json` (70 pertanyaan: 60 dalam korpus, 10 di luar korpus).
 
 ```bash
 python eval.py                         # retrieval + abstain, tanpa memakai kuota generasi
@@ -214,7 +215,7 @@ Pengujian lain yang sudah lolos:
 **Belum dites:** jawaban Gemini dan pencarian semantik, karena butuh API key.
 
 ### Catatan penting
-- **12 entri di `data/fatwa_corpus.json` perlu dicek ulang.** Beberapa nomor dan teksnya tidak cocok dengan fatwa MUI yang beredar, jadi kemungkinan masih data contoh.
+- **12 entri di `data/fatwa_corpus.json` sudah dicek (tugas 4): tidak ada yang cocok dengan dokumen resmi MUI**, dua di antaranya bertentangan dengan fatwa asli. Menunggu keputusan kelompok; usulan: set `CORPUS_FILES=fatwa_tambahan.json`. Detail di `docs/LAPORAN_TUGAS_4-7_KORPUS.md`.
 - **Ambang TF-IDF sengaja dibiarkan 0.35.** `eval.py` menyarankan 0.32 dengan akurasi sama, tapi pertanyaan "judi online" punya skor 0.313, terlalu mepet. Prinsipnya lebih baik menolak daripada salah jawab.
 - **Password reviewer default (`wasilah2024`) wajib diganti** sebelum deploy.
 
@@ -227,10 +228,10 @@ Isi kolom PIC dengan nama anggota yang mengerjakan, lalu centang kalau sudah sel
 | 1 | Aktifkan Gemini | Buat API key gratis, isi `.env`, jalankan `python ingest.py embed`, cek jawaban AI muncul di web | |
 | 2 | Kalibrasi ambang semantik | Jalankan `python eval.py`, ambil saran `SEMANTIC_THRESHOLD` dari `eval_report.md`, set di `.env`, jalankan ulang | |
 | 3 | Uji RAG vs tanpa RAG | `python eval.py --generate --limit 10`, masukkan angkanya ke laporan (bukti anti-halusinasi) | |
-| 4 | Verifikasi korpus lama | Cocokkan 12 entri `fatwa_corpus.json` dengan PDF resmi MUI. Data yang salah diganti setelah disepakati kelompok | |
-| 5 | Verifikasi korpus tambahan | Cek ulang teks di `fatwa_tambahan.json` (sebagian hasil OCR) dengan sumber di `sumber_url` | |
-| 6 | Perluas korpus | Tambah fatwa lain lewat `python ingest.py tambah ...`, misalnya merokok, vaksin, musik, judi online. Saat ini semuanya masih ditolak karena belum ada di korpus | |
-| 7 | Review golden set | Periksa dan tambah pertanyaan di `data/golden_set.json`, termasuk pertanyaan untuk fatwa baru dari tugas 6 | |
+| 4 | Verifikasi korpus lama | Cocokkan 12 entri `fatwa_corpus.json` dengan PDF resmi MUI. Data yang salah diganti setelah disepakati kelompok | fakkk ✅ dicek, 12/12 tidak cocok, tunggu keputusan kelompok |
+| 5 | Verifikasi korpus tambahan | Cek ulang teks di `fatwa_tambahan.json` (sebagian hasil OCR) dengan sumber di `sumber_url` | fakkk ✅ (add-011 s.d. 013 perlu cek manual) |
+| 6 | Perluas korpus | Tambah fatwa lain lewat `python ingest.py tambah ...`, misalnya merokok, vaksin, musik, judi online. Saat ini semuanya masih ditolak karena belum ada di korpus | fakkk ✅ +19 fatwa (add-015 s.d. 059) |
+| 7 | Review golden set | Periksa dan tambah pertanyaan di `data/golden_set.json`, termasuk pertanyaan untuk fatwa baru dari tugas 6 | fakkk ✅ 70 pertanyaan |
 | 8 | Uji reviewer | Login `/review`, coba setujui/tolak antrean, ganti `REVIEWER_PASS` | |
 | 9 | Uji PWA di HP | Install dari browser HP (Android/iOS), cek tampilan mobile dan mode offline | |
 | 10 | Deploy | Pilih hosting (mis. Render/Railway), isi environment variable di sana, jangan upload `.env` | |
