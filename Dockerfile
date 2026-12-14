@@ -12,8 +12,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 # Log, cache jawaban, dan embedding ditulis ke sini. Pasang volume/disk persisten di path ini.
+# (Instruksi VOLUME dihapus agar kompatibel dengan Railway Volumes.)
 RUN mkdir -p /var/data
-VOLUME ["/var/data"]
 
 EXPOSE 8000
 # Satu worker: log & antrean reviewer disimpan di memori + file JSON, jadi tidak boleh dibagi ke banyak proses.
